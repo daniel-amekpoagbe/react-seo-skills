@@ -308,9 +308,9 @@ function main() {
       ["references/app-router.md", "Next.js App Router"],
       ["references/pages-router.md", "Next.js Pages Router"],
       ["references/react-vite.md", "Vite + React / SPA"],
-      ["references/structured-data.md", "Schema.org JSON-LD"],
-      ["references/geo.md", "AI visibility & GEO"],
-      ["references/validation.md", "Post-implementation checks"],
+      ["references/structured-data.md", "Schema.org JSON-LD & controls"],
+      ["references/geo.md", "AI search, crawler policy & GEO"],
+      ["references/validation.md", "Checks & AI reporting tools"],
     ];
     console.log(`  ${c.bold("Skills")} ${c.dim(`· ${files.length} files`)}`);
     console.log();

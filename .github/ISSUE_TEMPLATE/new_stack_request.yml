@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Want support for a framework that isn't covered yet? Note that **Astro**
-        and **TanStack Start** are already on the roadmap (see CHANGELOG.md).
+        Want support for a framework that isn't covered yet? Note that
+        **TanStack Start** is already on the roadmap (see CHANGELOG.md).
   - type: input
     id: stack
     attributes:

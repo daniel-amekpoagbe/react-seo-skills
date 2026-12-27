@@ -4,6 +4,10 @@ JSON-LD is the recommended format for structured data by Google and all major
 search engines. It is injected as a `<script type="application/ld+json">` tag
 and does not interfere with page markup.
 
+_Last verified: 2026-12-26 against Google Search structured data documentation.
+Google removed FAQ rich results in May 2026 and retired the sitelinks search box
+in 2024._
+
 ---
 
 ## Rules
@@ -12,7 +16,9 @@ and does not interfere with page markup.
    TS projects, `.js` in JS projects.
 2. Use JSON-LD — not Microdata or RDFa unless the project already uses them.
 3. Always use absolute URLs in `url`, `image`, and `@id` fields.
-4. Match `@type` to actual page content — never use `FAQPage` without real Q&A.
+4. Match `@type` to actual page content — never use `FAQPage` without real,
+   visible question and answer content. Since May 2026, FAQ markup no longer
+   produces a Google FAQ rich result.
 5. Place the script in the page component body (App Router, Vite) or page
    component (Pages Router). Both render in the DOM for crawlers.
 6. **Escape `<` when serializing JSON-LD.** Always write
@@ -20,7 +26,20 @@ and does not interfere with page markup.
    `JSON.stringify(jsonLd)`. A `</script>` sequence inside CMS- or user-provided
    data would otherwise break out of the script tag (XSS). Apply this in every
    pattern below.
-7. Validate with Rich Results Test after every change.
+7. **Link entities with stable `@id` values.** When a page publishes more than
+   one node, use an `@graph` (or cross-references) with stable IDs such as
+   `https://example.com/#organization` and
+   `https://example.com/blog/post#article`. Use the same `sameAs` profiles
+   everywhere.
+8. **Do not add removed or unsupported patterns for Google.** The sitelinks
+   search box (`WebSite` + `SearchAction`) was retired in 2024. FAQ rich
+   results were removed in May 2026. HowTo rich results were retired in 2023.
+   Google also says there is no special schema for AI Overviews, AI Mode, or
+   other generative AI features. Use structured data for rich results and
+   entity clarity.
+9. Validate with the Rich Results Test and Schema Markup Validator after every
+   change. Rich-result availability changes; the Rich Results Test also drops
+   support when Google retires a feature (FAQ support was removed in 2026).
 
 ---
 
@@ -28,21 +47,23 @@ and does not interfere with page markup.
 
 Match schema type to page purpose:
 
-| Page type           | Schema type                                |
-| ------------------- | ------------------------------------------ |
-| Home / business     | `Organization`, `LocalBusiness`, `WebSite` |
-| Service page        | `Service`                                  |
-| Product page        | `Product`                                  |
-| Blog post / article | `Article`, `BlogPosting`                   |
-| FAQ page            | `FAQPage` when visible FAQ content exists  |
-| Person / portfolio  | `Person`                                   |
-| Event               | `Event`                                    |
-| Review              | `Review`, `AggregateRating`                |
-| Breadcrumbs         | `BreadcrumbList`                           |
-| Site search box     | `WebSite` with `potentialAction`           |
+| Page type            | Schema type                                                       |
+| -------------------- | ----------------------------------------------------------------- |
+| Home / business      | `Organization`, `LocalBusiness`, `WebSite` (site name entity)      |
+| Service page         | `Service`                                                         |
+| Product page         | `Product` (product snippet; merchant listing where eligible)       |
+| Blog post / article  | `Article`, `BlogPosting`                                         |
+| FAQ page             | `FAQPage` only when visible FAQ content exists (no Google rich result since 2026) |
+| Person / portfolio   | `Person`, `ProfilePage`                                          |
+| Event                | `Event`                                                           |
+| Review               | `Review`, `AggregateRating` (Google does not show self-serving reviews for rich results) |
+| Breadcrumbs          | `BreadcrumbList`                                                  |
+| Video                | `VideoObject`                                                     |
+| Job posting          | `JobPosting`                                                      |
 
 Multiple schema types can appear on the same page (e.g., `Article` +
-`BreadcrumbList` on a blog post).
+`BreadcrumbList`, or a single `@graph` linking `Organization`, `WebSite`, and
+`BlogPosting`).
 
 ---
 
@@ -59,6 +80,7 @@ export default function AboutPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": "https://example.com/#organization",
     name: "Company Name",
     url: "https://example.com",
     logo: "https://example.com/logo.png",
@@ -95,6 +117,7 @@ export default function AboutPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": "https://example.com/#organization",
     name: "Company Name",
     url: "https://example.com",
   };
@@ -115,7 +138,7 @@ export default function AboutPage() {
 
 ### React (Vite/SPA)
 
-If the project uses Helmet, install `react-helmet-async` first. Pass JSON-LD through `<Helmet>`
+If the project uses Helmet, install `react-helmet-async` v3+ first. Pass JSON-LD through `<Helmet>`
 or the `SEO` component:
 
 ```tsx
@@ -132,6 +155,7 @@ export default function AboutPage() {
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "Organization",
+          "@id": "https://example.com/#organization",
           name: "Company Name",
           url: "https://example.com",
         }}
@@ -142,28 +166,50 @@ export default function AboutPage() {
 }
 ```
 
-See the Vite + React implementation guidance for the full `SEO` component pattern.
+See [react-vite.md](react-vite.md) for the full `SEO` component pattern.
 
 ---
 
 ## Common Schema Templates
 
-### WebSite (with sitelinks searchbox)
+### Organization + WebSite entity graph
+
+Use a graph when the organization and website need to be linked. `WebSite`
+`name` and `alternateName` help Google understand the site name. Do not include
+a `SearchAction`; the sitelinks search box was retired in 2024.
 
 ```json
 {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Site Name",
-  "url": "https://example.com",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": {
-      "@type": "EntryPoint",
-      "urlTemplate": "https://example.com/search?q={search_term_string}"
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://example.com/#organization",
+      "name": "Company Name",
+      "url": "https://example.com",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://example.com/logo.png"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/name",
+        "https://twitter.com/handle"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-000-000-0000",
+        "contactType": "customer service"
+      }
     },
-    "query-input": "required name=search_term_string"
-  }
+    {
+      "@type": "WebSite",
+      "@id": "https://example.com/#website",
+      "url": "https://example.com",
+      "name": "Site Name",
+      "alternateName": "Short Name",
+      "publisher": { "@id": "https://example.com/#organization" }
+    }
+  ]
 }
 ```
 
@@ -173,6 +219,7 @@ See the Vite + React implementation guidance for the full `SEO` component patter
 {
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
+  "@id": "https://example.com/#localbusiness",
   "name": "Business Name",
   "image": "https://example.com/photo.jpg",
   "url": "https://example.com",
@@ -207,37 +254,41 @@ See the Vite + React implementation guidance for the full `SEO` component patter
 {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
+  "@id": "https://example.com/blog/post-slug#article",
   "headline": "Post Title",
   "description": "Post excerpt or summary.",
   "image": "https://example.com/blog/cover.jpg",
+  "url": "https://example.com/blog/post-slug",
   "author": {
     "@type": "Person",
     "name": "Author Name",
-    "url": "https://example.com/author/name"
+    "url": "https://example.com/authors/name"
   },
   "publisher": {
     "@type": "Organization",
+    "@id": "https://example.com/#organization",
     "name": "Site Name",
     "logo": {
       "@type": "ImageObject",
       "url": "https://example.com/logo.png"
     }
   },
-  "datePublished": "2025-01-01T00:00:00Z",
-  "dateModified": "2025-06-01T00:00:00Z",
+  "datePublished": "2026-01-01T00:00:00Z",
+  "dateModified": "2026-06-01T00:00:00Z",
   "mainEntityOfPage": {
     "@type": "WebPage",
     "@id": "https://example.com/blog/post-slug"
-  }
+  },
+  "isPartOf": { "@id": "https://example.com/#website" }
 }
 ```
 
 ### FAQPage
 
-Use `FAQPage` only when the page contains genuine, visible question-and-answer
-content. Structured data should describe the page; it does not guarantee a rich
-result. Google removed the FAQ rich-result feature from Search in 2026, so do not
-recommend FAQ markup solely to obtain a Google FAQ enhancement.
+Optional. Use `FAQPage` only when the page contains genuine, visible
+question-and-answer content. It no longer produces a Google FAQ rich result
+(removed May 2026) and is not required for AI search. Do not add it just for
+markup's sake.
 
 ```json
 {
@@ -295,6 +346,25 @@ recommend FAQ markup solely to obtain a Google FAQ enhancement.
 
 ---
 
+## Controls That Affect Snippets and AI Features
+
+Structured data is not the only way to control what appears in Search and AI
+features. If the client wants to limit snippets or AI grounding, these controls
+are handled outside JSON-LD:
+
+| Control                                   | Where to set                              | Effect                                                                       |
+| ----------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `nosnippet`                               | `robots` meta tag / `X-Robots-Tag`         | No text snippet or preview for the page; can also prevent use as direct AI input |
+| `max-snippet:[number]`                   | `robots` meta tag / `X-Robots-Tag`         | Limits snippet length; can also prevent use as direct AI input                |
+| `data-nosnippet`                          | HTML attribute on an element              | Excludes that passage from snippets and AI grounding                          |
+| `noindex`                                 | `robots` meta tag / `X-Robots-Tag`         | Page is excluded from Google Search, including Search AI features             |
+| Paywall markup + `data-nosnippet`         | Page HTML + JSON-LD                       | Makes paywalled content eligible for snippets without exposing full text      |
+
+See [geo.md](geo.md) and Google's "Control how your content is used for
+generative AI" documentation for the combination that matches the client's goal.
+
+---
+
 ## Dynamic JSON-LD Helper
 
 For apps with many schema types, use a shared helper. Match file extension to
@@ -315,9 +385,11 @@ export function buildArticleSchema(post: {
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
+    "@id": `https://example.com/blog/${post.slug}#article`,
     headline: post.title,
     description: post.excerpt,
     image: post.coverImage,
+    url: `https://example.com/blog/${post.slug}`,
     author: { "@type": "Person", name: post.author },
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
@@ -336,9 +408,11 @@ export function buildArticleSchema(post) {
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
+    "@id": `https://example.com/blog/${post.slug}#article`,
     headline: post.title,
     description: post.excerpt,
     image: post.coverImage,
+    url: `https://example.com/blog/${post.slug}`,
     author: { "@type": "Person", name: post.author },
     datePublished: post.publishedAt,
     dateModified: post.updatedAt,
@@ -363,3 +437,6 @@ Common errors to check:
 - Relative URLs instead of absolute URLs in `image`, `url`, `@id` fields
 - `datePublished` not in ISO 8601 format
 - Bare `JSON.stringify` without the `.replace(/</g, '\\u003c')` escape (XSS risk)
+- Still using retired Google patterns: `WebSite` + `SearchAction` for sitelinks
+  search box, FAQ markup for rich results, or HowTo markup
+- `@id` values that do not match the canonical URL or change between builds

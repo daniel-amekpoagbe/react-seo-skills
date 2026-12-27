@@ -1,5 +1,7 @@
 # Language Detection — JavaScript vs TypeScript
 
+_Last verified: 2026-12-26._
+
 Run this check **before** stack detection and **before** writing any code.
 All generated files, examples, and edits must match the project's language.
 
@@ -100,8 +102,8 @@ export function SEO({
       <title>{title}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
-      {/* OG, Twitter, hreflang, jsonLd — same as the TS version in
-          react-helmet-async.md, with all type annotations removed */}
+      {/* OG, Twitter, hreflang, jsonLd — same as the TS pattern in
+          react-vite.md, with all type annotations removed */}
     </Helmet>
   )
 }

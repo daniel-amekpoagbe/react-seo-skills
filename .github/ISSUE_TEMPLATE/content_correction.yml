@@ -6,7 +6,7 @@ body:
     id: file
     attributes:
       label: Which file?
-      placeholder: skill/references/react-helmet-async.md
+      placeholder: skill/references/geo.md
     validations:
       required: true
   - type: textarea

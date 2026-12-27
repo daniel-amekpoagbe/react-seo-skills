@@ -1,9 +1,12 @@
-# Pages Router — Metadata, Sitemap & Robots
+# Pages Router: Metadata, Sitemap and Robots
 
-Applies to Next.js with the `pages/` directory (all versions).
+Applies to Next.js with the `pages/` directory. Still supported in Next.js 16.x
+and 15.5 LTS, but new projects should use the App Router.
 
 **Do not use this file for Vite or plain React apps.** Handle React metadata
 according to the rendering strategy of that project.
+
+_Last verified: 2026-12-26 against Next.js 16.5 documentation._
 
 ---
 
@@ -16,6 +19,13 @@ according to the rendering strategy of that project.
 3. Inject JSON-LD in the page component body, not only in `<Head>`.
 4. Use `public/robots.txt` or an API route for robots rules.
 5. Prefer a reusable `SEO` component over repeating Head tags on every page.
+6. On Next.js 16, synchronous access to `params`, `searchParams`, `cookies`,
+   `headers`, and `draftMode` was removed. Keep data fetching in
+   `getStaticProps`, `getStaticPaths`, or `getServerSideProps`, or await the
+   async request APIs in API routes.
+7. Keep robots rules deliberate. AI crawler policy, Google Search AI controls,
+   and measurement live in [geo.md](geo.md); do not copy an allow-all list of AI
+   bots without deciding the policy.
 
 ---
 
@@ -264,14 +274,11 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 
-User-agent: GPTBot
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
 Sitemap: https://example.com/sitemap.xml
 ```
+
+For examples that separate training crawlers from search and citation crawlers,
+see [geo.md](geo.md).
 
 ### Dynamic (via API route)
 
