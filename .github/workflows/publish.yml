@@ -18,12 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -35,10 +35,13 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Bump patch version
+      - name: Determine release version
         id: version
         run: |
-          npm version patch --no-git-tag-version
+          CURRENT=$(node -p "require('./package.json').version")
+          if curl -fsS "https://registry.npmjs.org/react-seo-skills/${CURRENT}" >/dev/null 2>&1; then
+            npm version patch --no-git-tag-version
+          fi
           VERSION=$(node -p "require('./package.json').version")
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
@@ -49,7 +52,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json
-          git commit -m "chore(release): v${VERSION} [skip ci]"
+          git commit --allow-empty -m "chore(release): v${VERSION} [skip ci]"
           git tag -a "v${VERSION}" -m "Release v${VERSION}"
           git push origin HEAD:main --follow-tags
 
