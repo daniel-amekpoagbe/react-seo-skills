@@ -58,3 +58,20 @@ jobs:
 
       - name: Publish to npm with provenance
         run: npm publish --provenance
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          NOTES=$(awk -v heading="## [${VERSION}]" '
+            index($0, heading) == 1 { found=1; next }
+            found && index($0, "## [") == 1 { exit }
+            found { print }
+          ' CHANGELOG.md)
+          if printf '%s' "$NOTES" | grep -q '[^[:space:]]'; then
+            printf '%s\n' "$NOTES" > release-notes.md
+            gh release create "v${VERSION}" --title "v${VERSION}" --notes-file release-notes.md --verify-tag --latest
+          else
+            gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes --verify-tag --latest
+          fi
